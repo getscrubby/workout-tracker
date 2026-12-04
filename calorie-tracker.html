@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Calorie Compass — TDEE & Calorie Tracker</title>
+  <style>
+    :root { color-scheme: light; --ink:#202124; --muted:#626b78; --blue:#1769e0; --blue-dark:#1056bd; --blue-pale:#edf4ff; --bg:#f5f7fa; --line:#e4e8ee; --green:#137333; --red:#b42318; --amber:#8a5a00; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { max-width:860px; margin:30px auto; padding:0 16px 40px; color:var(--ink); background:var(--bg); line-height:1.5; }
+    main { padding:clamp(18px,4vw,30px); background:#fff; border-radius:16px; box-shadow:0 2px 16px #0000000c; }
+    h1 { margin:0; font-size:clamp(27px,5vw,36px); letter-spacing:-.04em; }
+    h2 { font-size:19px; margin:0 0 5px; }
+    h3 { font-size:15px; margin:0 0 8px; }
+    .intro,.muted,.note { color:var(--muted); }
+    .intro { margin:7px 0 22px; }
+    .card { border:1px solid var(--line); border-radius:13px; padding:18px; margin-top:17px; }
+    .datebar { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; align-items:center; gap:10px; }
+    .datebar button { height:46px; font-size:24px; padding:0; }
+    .datebar input { text-align:center; font-weight:700; font-size:16px; }
+    .date-caption { text-align:center; color:var(--muted); font-size:13px; margin:5px 0 0; }
+    label { display:grid; gap:6px; font-weight:650; font-size:13px; }
+    input,select,button { width:100%; min-width:0; padding:10px 11px; font:inherit; border:1px solid #cbd2dc; border-radius:8px; }
+    input:focus,select:focus { outline:3px solid #1769e026; border-color:var(--blue); }
+    button { border:0; color:white; background:var(--blue); font-weight:700; cursor:pointer; }
+    button:hover { background:var(--blue-dark); }
+    button:focus-visible { outline:3px solid #1769e066; outline-offset:2px; }
+    button.secondary { color:var(--blue-dark); background:var(--blue-pale); border:1px solid #d5e5ff; }
+    button.secondary:hover { background:#e2edff; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .target-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-top:17px; }
+    .metric { padding:14px; border-radius:11px; background:#f7f9fc; min-width:0; }
+    .metric .label { display:block; font-size:12px; color:var(--muted); }
+    .metric strong { display:block; margin-top:4px; font-size:clamp(19px,4vw,26px); letter-spacing:-.03em; overflow-wrap:anywhere; }
+    .metric small { font-size:12px; font-weight:500; color:var(--muted); }
+    .progress-track { height:12px; overflow:hidden; background:#e9edf3; border-radius:99px; margin:17px 0 7px; }
+    .progress-fill { width:0; height:100%; border-radius:inherit; background:var(--blue); transition:width .2s ease; }
+    .progress-fill.over { background:var(--red); }
+    .status { font-weight:700; margin:8px 0 0; }
+    .status.good { color:var(--green); } .status.warn { color:var(--amber); } .status.bad { color:var(--red); }
+    .substatus { font-size:13px; color:var(--muted); margin:4px 0 0; }
+    .food-form { display:grid; grid-template-columns:minmax(0,1fr) 130px auto; gap:9px; margin:15px 0 0; align-items:end; }
+    .food-list { list-style:none; padding:0; margin:12px 0 0; }
+    .food-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #edf0f3; padding:10px 0; }
+    .food-list li:last-child { border-bottom:0; }
+    .remove { width:auto; padding:6px 10px; background:#fff0ef; color:var(--red); border:1px solid #f5d2ce; font-size:12px; }
+    .remove:hover { background:#ffe3e0; }
+    .empty { color:var(--muted); margin:14px 0 0; }
+    .settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+    .settings-grid button { grid-column:1/-1; }
+    .settings-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+    .settings-title .muted { font-size:12px; }
+    .result-box { background:#f7f9fc; border-radius:9px; padding:13px; margin-top:14px; }
+    .result-row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid #e4e8ee; font-size:14px; }
+    .result-row:last-child { border:0; }
+    .result-row strong { text-align:right; }
+    .warning { color:#7a2e00; background:#fff3e0; border-radius:8px; padding:10px 12px; margin:10px 0 0; font-size:13px; }
+    .actions { display:flex; gap:9px; margin-top:12px; }
+    .actions button { flex:1; }
+    .note { font-size:12px; margin:17px 2px 0; }
+    .toast { position:fixed; left:50%; bottom:20px; transform:translate(-50%,12px); opacity:0; pointer-events:none; padding:10px 15px; border-radius:99px; background:#202124; color:white; box-shadow:0 3px 14px #0003; transition:.2s; z-index:4; text-align:center; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    @media(max-width:600px) { body { margin:14px auto; } .target-grid { grid-template-columns:1fr 1fr; } .target-grid .metric:last-child { grid-column:1/-1; } .food-form { grid-template-columns:1fr 110px; } .food-form button { grid-column:1/-1; } }
+    @media(max-width:390px) { .settings-grid { grid-template-columns:1fr; } .settings-grid button { grid-column:auto; } .actions { flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Calorie Compass</h1>
+    <p class="intro">Plan a realistic calorie goal, log what you eat, and see how your overall pace is going.</p>
+
+    <section class="card" aria-labelledby="date-heading">
+      <h2 id="date-heading">Your day</h2>
+      <div class="datebar" style="margin-top:12px">
+        <button id="previous-day" class="secondary" type="button" aria-label="Go to previous day" title="Previous day">‹</button>
+        <input id="date" type="date" aria-label="Choose date">
+        <button id="next-day" class="secondary" type="button" aria-label="Go to next day" title="Next day">›</button>
+      </div>
+      <p class="date-caption" id="date-caption"></p>
+      <div class="target-grid" aria-live="polite">
+        <div class="metric"><span class="label">Eaten this day</span><strong><span id="total">0</span> <small>cal</small></strong></div>
+        <div class="metric"><span class="label">Today's adjusted budget</span><strong><span id="today-budget">0</span> <small>cal</small></strong></div>
+        <div class="metric"><span class="label">Left in today's budget</span><strong><span id="today-left">0</span> <small>cal</small></strong></div>
+      </div>
+      <div class="progress-track" role="progressbar" id="daily-progress" aria-label="Calories eaten against today's adjusted budget" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+      <p class="status" id="day-status" aria-live="polite"></p>
+      <p class="substatus" id="day-substatus"></p>
+    </section>
+
+    <section class="card" aria-labelledby="log-heading">
+      <h2 id="log-heading">Food for this day</h2>
+      <form class="food-form" id="entry-form">
+        <label>Food or drink<input id="food" type="text" placeholder="e.g. oatmeal" maxlength="100" required></label>
+        <label>Calories<input id="calories" type="number" placeholder="Calories" min="0" step="1" required></label>
+        <button type="submit">Add food</button>
+      </form>
+      <ul class="food-list" id="entries" aria-live="polite"></ul>
+      <p id="empty" class="empty">No entries for this day yet.</p>
+      <div class="actions">
+        <button id="copy-excel" class="secondary" type="button">Copy this day for Excel</button>
+        <button id="export-csv" class="secondary" type="button">Export goal period (CSV)</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="progress-heading">
+      <div class="settings-title"><div><h2 id="progress-heading">Goal progress</h2><span class="muted">A flexible budget across your whole goal period.</span></div></div>
+      <div class="target-grid">
+        <div class="metric"><span class="label">Goal-period budget</span><strong><span id="period-budget">0</span> <small>cal</small></strong></div>
+        <div class="metric"><span class="label">Used through this date</span><strong><span id="period-used">0</span> <small>cal</small></strong></div>
+        <div class="metric"><span class="label">Budget remaining</span><strong><span id="period-left">0</span> <small>cal</small></strong></div>
+      </div>
+      <div class="result-box" aria-live="polite">
+        <div class="result-row"><span>Goal timeline</span><strong id="timeline">Set your goal below</strong></div>
+        <div class="result-row"><span>Average daily budget from this day onward</span><strong id="future-average">—</strong></div>
+        <p id="goal-status" class="status"></p>
+        <p id="goal-explanation" class="substatus"></p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="tdee-heading">
+      <div class="settings-title"><div><h2 id="tdee-heading">TDEE &amp; goal setup</h2><span class="muted">Your profile and plan are saved in this browser.</span></div></div>
+      <form id="settings-form" class="settings-grid">
+        <label>Age<input id="age" type="number" min="18" max="100" value="30" required></label>
+        <label>Formula setting<select id="formula"><option value="female">Female</option><option value="male">Male</option></select></label>
+        <label>Weight (pounds)<input id="weight" type="number" min="1" step="0.1" value="180" required></label>
+        <label>Height (inches)<input id="height" type="number" min="1" step="0.1" value="66" required></label>
+        <label>Activity level<select id="activity"><option value="1.2">Mostly sedentary</option><option value="1.375">Light (1–3 days/week)</option><option value="1.55" selected>Moderate (3–5 days/week)</option><option value="1.725">High (6–7 days/week)</option><option value="1.9">Very high / physical job</option></select></label>
+        <label>Weight-loss goal (pounds)<input id="goal" type="number" min="0.1" step="0.1" value="10" required></label>
+        <label>Goal duration (days)<input id="days" type="number" min="1" step="1" value="30" required></label>
+        <label>Daily calorie target<input id="daily-target" type="number" min="1" step="1" value="1500" required></label>
+        <label>Goal starts on<input id="goal-start" type="date" required></label>
+        <button type="submit">Save plan and recalculate TDEE</button>
+      </form>
+      <div class="result-box" id="tdee-results" aria-live="polite">
+        <h3>Your estimate</h3>
+        <div class="result-row"><span>Estimated TDEE</span><strong id="tdee-value">—</strong></div>
+        <div class="result-row"><span>Estimated daily intake for your weight-loss goal</span><strong id="suggested-target">—</strong></div>
+        <div class="result-row"><span>Your active daily target</span><strong id="active-target">—</strong></div>
+        <button id="use-suggested" class="secondary" type="button" style="margin-top:10px">Use calculated target</button>
+        <div id="safety-notices"></div>
+      </div>
+    </section>
+    <p class="note">Estimates only: TDEE and weight change vary between people and over time. This calculator is for adults and isn't medical advice. The calculated intake is an estimate, not a prescription. Avoid severe restriction and consider professional guidance, especially for low targets or aggressive goals.</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const ENTRIES_KEY = 'calorie-tracker-entries';
+      const DAILY_MAXES_KEY = 'calorie-tracker-daily-maxes';
+      const SETTINGS_KEY = 'calorie-tracker-goal-settings-v1';
+      const DEFAULT_DAILY_MAX = 1500;
+      const $ = id => document.getElementById(id);
+      let toastTimer;
+
+      function localDateString(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      }
+      function shiftDate(dateString, amount) {
+        const [year, month, day] = dateString.split('-').map(Number);
+        const date = new Date(year, month - 1, day, 12);
+        date.setDate(date.getDate() + amount);
+        return localDateString(date);
+      }
+      function dateAtNoon(dateString) { const [y, m, d] = dateString.split('-').map(Number); return new Date(y, m - 1, d, 12); }
+      function dayDifference(first, second) { return Math.round((dateAtNoon(second) - dateAtNoon(first)) / 86400000); }
+      function formatDate(dateString, options = { weekday:'long', year:'numeric', month:'long', day:'numeric' }) {
+        return new Intl.DateTimeFormat(undefined, options).format(dateAtNoon(dateString));
+      }
+      function readArray(key) { try { const data = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(data) ? data : []; } catch { return []; } }
+      function getEntries() { return readArray(ENTRIES_KEY).filter(entry => entry && typeof entry.date === 'string'); }
+      function saveEntries(entries) { localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)); }
+      function getSettings() {
+        try { const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); return saved && typeof saved === 'object' ? saved : {}; }
+        catch { return {}; }
+      }
+      function toast(message) {
+        const element = $('toast'); element.textContent = message; element.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => element.classList.remove('show'), 2600);
+      }
+      function number(id) { return Number($(id).value); }
+      function validSettings() {
+        const age = number('age'), weight = number('weight'), height = number('height');
+        const activity = number('activity'), goal = number('goal'), days = number('days');
+        const target = number('daily-target'), start = $('goal-start').value;
+        return [age, weight, height, activity, goal, days, target].every(n => Number.isFinite(n) && n > 0) && !!start && days >= 1;
+      }
+      function calculateTdee() {
+        const weightKg = number('weight') / 2.20462;
+        const heightCm = number('height') * 2.54;
+        const adjustment = $('formula').value === 'male' ? 5 : -161;
+        const bmr = 10 * weightKg + 6.25 * heightCm - 5 * number('age') + adjustment;
+        return bmr * number('activity');
+      }
+      function planValues() {
+        const dailyTarget = number('daily-target');
+        const days = Math.round(number('days'));
+        const start = $('goal-start').value;
+        const end = shiftDate(start, days - 1);
+        const tdee = calculateTdee();
+        const goalLoss = number('goal');
+        const suggested = tdee - (goalLoss * 3500 / days);
+        return { dailyTarget, days, start, end, tdee, suggested, totalBudget: dailyTarget * days };
+      }
+      function persistSettings() {
+        const settings = {};
+        ['age','formula','weight','height','activity','goal','days','daily-target','goal-start'].forEach(id => settings[id] = $(id).value);
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        // Keep compatibility with the earlier calorie tracker and its per-day target storage.
+        try {
+          const maxes = JSON.parse(localStorage.getItem(DAILY_MAXES_KEY) || '{}');
+          maxes[$('date').value] = number('daily-target');
+          localStorage.setItem(DAILY_MAXES_KEY, JSON.stringify(maxes));
+        } catch { /* Settings are also saved in the goal settings key. */ }
+      }
+      function loadSettings() {
+        const saved = getSettings();
+        Object.entries(saved).forEach(([id, value]) => { if ($(id)) $(id).value = value; });
+        if (!$('goal-start').value) $('goal-start').value = localDateString();
+        // Preserve the user's daily maximum from the previous version if present.
+        if (!saved['daily-target']) {
+          try {
+            const maxes = JSON.parse(localStorage.getItem(DAILY_MAXES_KEY) || '{}');
+            const oldTarget = Number(maxes[localDateString()]);
+            if (Number.isFinite(oldTarget) && oldTarget > 0) $('daily-target').value = oldTarget;
+          } catch { /* Use the default target. */ }
+        }
+      }
+      function renderTdee() {
+        if (!validSettings()) return;
+        const { tdee, suggested, dailyTarget, days, start, end } = planValues();
+        $('tdee-value').textContent = `${Math.round(tdee).toLocaleString()} cal/day`;
+        $('suggested-target').textContent = suggested > 0 ? `${Math.round(suggested).toLocaleString()} cal/day` : 'Not achievable through calorie reduction alone';
+        $('active-target').textContent = `${Math.round(dailyTarget).toLocaleString()} cal/day`;
+        const notices = [];
+        const weeklyLoss = number('goal') / days * 7;
+        if (weeklyLoss > 1) notices.push(`This goal averages ${weeklyLoss.toFixed(1)} lb/week, which may be an aggressive pace. Consider discussing your plan with a healthcare professional.`);
+        if (suggested <= 0) notices.push('The estimated deficit is as large as or larger than your estimated daily energy use; this goal is not achievable through calorie reduction alone.');
+        else if (suggested < 1200) notices.push('The estimated intake for this goal is very low. This estimate is not a calorie prescription; consider professional guidance.');
+        if (dailyTarget < 1200) notices.push('Your active daily target is below 1,200 calories. Individual needs vary; consider professional guidance before following a low-calorie plan.');
+        $('safety-notices').replaceChildren();
+        notices.forEach(text => { const p = document.createElement('p'); p.className = 'warning'; p.textContent = text; $('safety-notices').append(p); });
+        $('use-suggested').disabled = suggested <= 0;
+        $('timeline').textContent = `${days} days · ${formatDate(start, {month:'short',day:'numeric'})}–${formatDate(end, {year:'numeric',month:'short',day:'numeric'})}`;
+      }
+      function render() {
+        const selectedDate = $('date').value;
+        if (!selectedDate || !validSettings()) return;
+        const { dailyTarget, days, start, end, totalBudget } = planValues();
+        const entries = getEntries().filter(entry => entry.date === selectedDate);
+        const todayTotal = entries.reduce((sum, entry) => sum + (Number(entry.calories) || 0), 0);
+        $('total').textContent = Math.round(todayTotal).toLocaleString();
+        $('date-caption').textContent = formatDate(selectedDate);
+        $('previous-day').disabled = selectedDate <= '0001-01-02';
+        $('next-day').disabled = selectedDate >= localDateString();
+        const list = $('entries'); list.replaceChildren();
+        $('empty').hidden = entries.length > 0;
+        entries.forEach(entry => {
+          const li = document.createElement('li'); const text = document.createElement('span');
+          text.textContent = `${entry.food || 'Food'} — ${Number(entry.calories || 0).toLocaleString()} calories`;
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'remove'; remove.textContent = 'Remove';
+          remove.setAttribute('aria-label', `Remove ${entry.food || 'food entry'}`);
+          remove.addEventListener('click', () => { saveEntries(getEntries().filter(saved => saved.id !== entry.id)); render(); });
+          li.append(text, remove); list.append(li);
+        });
+
+        const inPeriod = selectedDate >= start && selectedDate <= end;
+        const elapsed = inPeriod ? dayDifference(start, selectedDate) + 1 : (selectedDate < start ? 0 : days);
+        const priorEntries = getEntries().filter(entry => entry.date >= start && entry.date < selectedDate && entry.date <= end);
+        const priorTotal = priorEntries.reduce((sum, entry) => sum + (Number(entry.calories) || 0), 0);
+        const usedThroughDate = priorTotal + todayTotal;
+        const remainingDaysFromSelected = inPeriod ? Math.max(1, days - elapsed + 1) : 0;
+        const budgetBeforeToday = totalBudget - priorTotal;
+        const adjustedTodayBudget = inPeriod ? budgetBeforeToday / remainingDaysFromSelected : dailyTarget;
+        const todayLeft = adjustedTodayBudget - todayTotal;
+        const futureDaysAfterSelected = inPeriod ? days - elapsed : 0;
+        const remainingBudget = totalBudget - usedThroughDate;
+        const futureAverage = futureDaysAfterSelected > 0 ? remainingBudget / futureDaysAfterSelected : null;
+
+        $('today-budget').textContent = Math.round(adjustedTodayBudget).toLocaleString();
+        $('today-left').textContent = Math.round(todayLeft).toLocaleString();
+        const percent = adjustedTodayBudget > 0 ? Math.min(100, Math.max(0, todayTotal / adjustedTodayBudget * 100)) : 100;
+        $('progress-fill').style.width = `${percent}%`;
+        $('progress-fill').classList.toggle('over', todayTotal > adjustedTodayBudget);
+        $('daily-progress').setAttribute('aria-valuenow', String(Math.round(percent)));
+        if (!inPeriod) {
+          $('day-status').textContent = selectedDate < start ? 'This date is before your goal period.' : 'This date is after your goal deadline.';
+          $('day-status').className = 'status warn'; $('day-substatus').textContent = 'You can still view and log food for this date.';
+        } else if (todayTotal <= adjustedTodayBudget) {
+          $('day-status').textContent = `On pace for today — ${Math.round(Math.max(0, todayLeft)).toLocaleString()} calories left.`;
+          $('day-status').className = 'status good';
+          $('day-substatus').textContent = `Your flexible target for today is about ${Math.round(adjustedTodayBudget).toLocaleString()} calories.`;
+        } else {
+          $('day-status').textContent = `${Math.round(todayTotal - adjustedTodayBudget).toLocaleString()} calories above today's adjusted pace.`;
+          $('day-status').className = 'status warn'; $('day-substatus').textContent = 'The overall budget updates across the goal period; there is no need to compensate with an extreme restriction tomorrow.';
+        }
+
+        $('period-budget').textContent = Math.round(totalBudget).toLocaleString();
+        $('period-used').textContent = Math.round(usedThroughDate).toLocaleString();
+        $('period-left').textContent = Math.round(remainingBudget).toLocaleString();
+        $('future-average').textContent = inPeriod ? (futureAverage === null ? 'Final day of goal' : `${Math.round(futureAverage).toLocaleString()} cal/day`) : '—';
+        $('goal-explanation').textContent = inPeriod
+          ? `${Math.max(0, futureDaysAfterSelected)} ${futureDaysAfterSelected === 1 ? 'day' : 'days'} remain after this date. Higher days are balanced across the remaining budget, rather than automatically deducted from tomorrow alone.`
+          : 'Your goal-period totals are shown through the selected date.';
+        const expectedThroughDate = dailyTarget * elapsed;
+        const difference = usedThroughDate - expectedThroughDate;
+        if (!inPeriod) { $('goal-status').textContent = 'Goal progress is paused outside the selected goal dates.'; $('goal-status').className = 'status warn'; }
+        else if (difference <= 0) { $('goal-status').textContent = `On track overall — ${Math.round(Math.abs(difference)).toLocaleString()} calories under the planned cumulative budget so far.`; $('goal-status').className = 'status good'; }
+        else { $('goal-status').textContent = `${Math.round(difference).toLocaleString()} calories above the planned cumulative budget so far; your remaining average has been recalculated.`; $('goal-status').className = 'status warn'; }
+        renderTdee();
+      }
+      function csvCell(value) {
+        let text = value == null ? '' : String(value);
+        if (/^[\s\u0000-\u001f]*[=+@\-]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      function exportPeriod() {
+        const { start, end } = planValues();
+        const entries = getEntries().filter(entry => entry.date >= start && entry.date <= end).sort((a,b) => a.date.localeCompare(b.date));
+        const rows = [['Date','Food or drink','Calories'], ...entries.map(entry => [entry.date, entry.food, entry.calories])];
+        const csv = '\ufeff' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+        const a = document.createElement('a'); a.href = url; a.download = `calorie-log-${start}-to-${end}.csv`; document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        toast(`${entries.length} entries exported. Open the CSV in Excel.`);
+      }
+
+      loadSettings();
+      $('date').value = localDateString();
+      render();
+      $('date').addEventListener('change', render);
+      $('previous-day').addEventListener('click', () => { $('date').value = shiftDate($('date').value, -1); render(); });
+      $('next-day').addEventListener('click', () => { if ($('date').value < localDateString()) { $('date').value = shiftDate($('date').value, 1); render(); } });
+      $('settings-form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (!validSettings()) { $('settings-form').reportValidity(); return; }
+        persistSettings(); render(); toast('TDEE and goal plan saved.');
+      });
+      $('use-suggested').addEventListener('click', () => {
+        if (!validSettings()) return;
+        const suggested = planValues().suggested;
+        if (suggested <= 0) return;
+        $('daily-target').value = Math.round(suggested); persistSettings(); render(); toast('Calculated calorie target applied.');
+      });
+      $('entry-form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (!event.currentTarget.reportValidity()) return;
+        const food = $('food').value.trim(); const calories = Number($('calories').value);
+        if (!food || !Number.isFinite(calories) || calories < 0 || !$('date').value) return;
+        const entries = getEntries();
+        entries.push({ id: (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`), date:$('date').value, food, calories });
+        saveEntries(entries); event.currentTarget.reset(); $('food').focus(); render();
+      });
+      $('copy-excel').addEventListener('click', async () => {
+        const selectedDate = $('date').value;
+        const entries = getEntries().filter(entry => entry.date === selectedDate);
+        const text = [['Date','Food or drink','Calories'], ...entries.map(entry => [entry.date,entry.food,entry.calories])]
+          .map(row => row.map(value => String(value ?? '').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+        try { await navigator.clipboard.writeText(text); }
+        catch {
+          const textarea = document.createElement('textarea'); textarea.value = text; document.body.append(textarea); textarea.select();
+          const copied = document.execCommand('copy'); textarea.remove();
+          if (!copied) { alert('Could not copy automatically. Try another browser.'); return; }
+        }
+        toast('Copied this day — paste it into Excel.');
+      });
+      $('export-csv').addEventListener('click', exportPeriod);
+    })();
+  </script>
+</body>
+</html>

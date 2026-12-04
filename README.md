@@ -2,7 +2,7 @@
 
 A small, mobile-friendly workout tracker that runs as a static website. It includes presets for push-ups, bicep curls, squats, and walking, and lets you add custom strength or cardio exercises.
 
-## Use it
+## Workout tracker
 
 Open `index.html` in a browser. No installation, build step, or account is required.
 
@@ -12,12 +12,18 @@ Open `index.html` in a browser. No installation, build step, or account is requi
 - Add custom exercises, add notes, and remove entries from workout history.
 - View your session count and cardio minutes for the current week.
 
-Workout data is stored in the browser's local storage on the current device. It is not synced or backed up online. Clearing browser data or switching browsers/devices may remove or hide your saved workouts.
+## Calorie tracker
 
-## Exporting to Excel
+Open `calorie-tracker.html` in a browser or visit `/workout-tracker/calorie-tracker.html` on the GitHub Pages site.
 
-In **Workout history**, choose optional **From** and **Through** dates and select **Show dates**. The **Export shown workouts to Excel (CSV)** button downloads the records currently shown, including all records if no date filter is set. Open the downloaded `.csv` file in Excel. The export includes date, exercise, exercise type, sets, reps, weight, duration, distance, and notes.
+- Calculate estimated TDEE using the Mifflin–St Jeor formula and set a weight-loss goal and deadline.
+- Log food against a locally selected date, with previous/next-day arrows.
+- See calories eaten, the adjusted daily budget, calories left, cumulative goal progress, and the recalculated average pace across the remaining days after a higher-calorie day.
+- Export a goal-period CSV for Excel or copy one day's log for pasting into a spreadsheet.
+- Existing calorie entries saved under `calorie-tracker-entries` in this browser are reused.
+
+Both apps save data in browser local storage on the current device. Data is not synced or backed up online; clearing browser data or switching browsers/devices may remove or hide saved entries. The calorie and weight-loss calculations are estimates, not medical advice.
 
 ## Publish with GitHub Pages
 
-In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. GitHub Pages will provide a public URL for the app.
+In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. GitHub Pages will publish `index.html` as the home page and `calorie-tracker.html` as a separate page.
