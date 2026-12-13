@@ -8,7 +8,7 @@ Open `index.html` in a browser. No installation, build step, or account is requi
 
 - Log strength workouts with sets, reps, and optional weight. Matching exercises logged on the same date are grouped together, with combined rep totals and per-entry controls.
 - Log cardio with duration and optional distance.
-- Pick a date when logging a workout, use **TODAY** to select today's local date, filter workout history by a chosen date or date range, and export the shown records as a CSV file that opens in Excel.
+- Workout history opens on today's local date. Use **TODAY** to return to today and set the workout date, or change the date filters to view other days; export the shown records as a CSV file that opens in Excel.
 - Add custom exercises, add notes, and remove entries from workout history.
 - View your session count and cardio minutes for the current week.
 
