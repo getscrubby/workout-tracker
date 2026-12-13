@@ -52,8 +52,13 @@
     .workout-name { font-weight: 700; font-size: 14px; }
     .workout-detail { color: var(--muted); font-size: 12px; margin-top: 5px; }
     .workout-date { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+    .workout-logs { margin-top: 7px; color: var(--green-dark); font-size: 11px; }
+    .workout-logs summary { cursor: pointer; }
+    .workout-log { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0 0 9px; color: var(--muted); }
     .delete-btn { display: block; border: 0; color: #8d9589; background: transparent; padding: 5px 0 0; margin-left: auto; font-size: 11px; }
     .delete-btn:hover { color: #a63c30; }
+    .date-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .today-btn { width: auto; padding: 10px 12px; font-size: 11px; letter-spacing: .04em; }
     .empty { text-align: center; padding: 38px 20px 44px; color: var(--muted); }
     .empty-icon { font-size: 30px; margin-bottom: 10px; }
     .empty strong { color: var(--ink); display: block; font-size: 14px; margin-bottom: 5px; }
@@ -118,7 +123,7 @@
             <div class="form-grid" id="strengthFields"><div class="field"><label for="setsInput">Sets</label><input id="setsInput" type="number" min="1" max="100" placeholder="3" inputmode="numeric"></div><div class="field"><label for="repsInput">Reps</label><input id="repsInput" type="number" min="1" max="10000" placeholder="10" inputmode="numeric"></div></div>
             <div class="form-grid" id="cardioFields" hidden><div class="field"><label for="durationInput">Duration (min)</label><input id="durationInput" type="number" min="1" max="1440" placeholder="30" inputmode="numeric"></div><div class="field"><label for="distanceInput">Distance (optional)</label><input id="distanceInput" type="number" min="0" step="0.1" placeholder="2.5" inputmode="decimal"></div></div>
             <div class="field" id="weightField"><label for="weightInput">Weight (optional, kg)</label><input id="weightInput" type="number" min="0" step="0.5" placeholder="e.g. 8" inputmode="decimal"></div>
-            <div class="field"><label for="dateInput">Date</label><input id="dateInput" type="date" required></div>
+            <div class="field"><label for="dateInput">Date</label><div class="date-control"><input id="dateInput" type="date" required><button class="secondary-btn today-btn" id="todayBtn" type="button" aria-label="Set workout date to today in your local time zone">TODAY</button></div></div>
             <div class="field"><label for="notesInput">Notes (optional)</label><input id="notesInput" type="text" maxlength="120" placeholder="How did it feel?"></div>
             <button class="primary-btn" type="submit">＋ &nbsp;Save workout</button>
           </form>
@@ -207,26 +212,70 @@
           .filter(workout => (!activeRange.from || workout.date >= activeRange.from) && (!activeRange.to || workout.date <= activeRange.to))
           .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
       }
+      function groupedWorkouts(workouts) {
+        const groups = new Map();
+        workouts.forEach(workout => {
+          const key = JSON.stringify([workout.date, workout.exerciseId || workout.exerciseName, workout.kind]);
+          if (!groups.has(key)) groups.set(key, { ...workout, entries: [] });
+          groups.get(key).entries.push(workout);
+        });
+        return [...groups.values()];
+      }
+      function groupSummary(group) {
+        if (group.kind === 'cardio') {
+          const duration = group.entries.reduce((sum, workout) => sum + (Number(workout.duration) || 0), 0);
+          const distance = group.entries.reduce((sum, workout) => sum + (Number(workout.distance) || 0), 0);
+          return [duration && `${duration} min total`, distance && `${distance.toFixed(1)} km`, group.entries.length > 1 && `${group.entries.length} logs`].filter(Boolean).join(' · ') || 'Workout logged';
+        }
+        const sets = group.entries.reduce((sum, workout) => sum + (Number(workout.sets) || 0), 0);
+        const reps = group.entries.reduce((sum, workout) => sum + (Number(workout.sets) || 0) * (Number(workout.reps) || 0), 0);
+        const weights = [...new Set(group.entries.map(workout => Number(workout.weight)).filter(weight => Number.isFinite(weight) && weight > 0))];
+        return [`${reps.toLocaleString()} total reps`, `${sets} ${sets === 1 ? 'set' : 'sets'}`, weights.length === 1 ? `${weights[0]} kg` : weights.length > 1 ? 'varied weights' : '', group.entries.length > 1 && `${group.entries.length} logs`].filter(Boolean).join(' · ');
+      }
+      function entryDetails(workout) {
+        if (workout.kind === 'cardio') return details(workout);
+        const parts = [];
+        if (workout.sets && workout.reps) parts.push(`${workout.sets} sets × ${workout.reps} reps`);
+        if (workout.weight) parts.push(`${workout.weight} kg`);
+        if (workout.notes) parts.push(workout.notes);
+        return parts.join(' · ') || 'Workout logged';
+      }
       function render() {
-        const list = $('historyList'); const sorted = visibleWorkouts();
+        const list = $('historyList'); const sorted = visibleWorkouts(); const groups = groupedWorkouts(sorted);
         $('historyCount').textContent = `${sorted.length} ${sorted.length === 1 ? 'session' : 'sessions'}${activeRange.from || activeRange.to ? ' shown' : ''}`;
-        if (!sorted.length) {
+        if (!groups.length) {
           const message = state.workouts.length ? 'No workouts match those dates.' : 'Log your first workout and it’ll show up here.';
           list.innerHTML = `<div class="empty"><div class="empty-icon" aria-hidden="true">🌱</div><strong>${state.workouts.length ? 'Nothing in that date range' : 'Your story starts here'}</strong>${message}</div>`;
         } else {
           list.replaceChildren();
-          sorted.forEach(workout => {
+          groups.forEach(workout => {
             const row = document.createElement('article'); row.className = 'workout';
             const icon = document.createElement('div'); icon.className = 'exercise-icon'; icon.setAttribute('aria-hidden', 'true'); icon.textContent = workout.icon || '✨';
             const info = document.createElement('div');
             const name = document.createElement('div'); name.className = 'workout-name'; name.textContent = workout.exerciseName;
-            const detail = document.createElement('div'); detail.className = 'workout-detail'; detail.textContent = details(workout);
+            const detail = document.createElement('div'); detail.className = 'workout-detail'; detail.textContent = groupSummary(workout);
             info.append(name, detail);
             const aside = document.createElement('div'); aside.className = 'workout-date';
             const date = document.createElement('span'); date.textContent = dateLabel(workout.date);
-            const remove = document.createElement('button'); remove.className = 'delete-btn'; remove.type = 'button'; remove.textContent = 'Delete'; remove.setAttribute('aria-label', `Delete ${workout.exerciseName} workout from ${dateLabel(workout.date)}`);
-            remove.addEventListener('click', () => deleteWorkout(workout.id));
-            aside.append(date, remove); row.append(icon, info, aside); list.append(row);
+            aside.append(date);
+            if (workout.entries.length > 1) {
+              const logs = document.createElement('details'); logs.className = 'workout-logs';
+              const summary = document.createElement('summary'); summary.textContent = `View ${workout.entries.length} logged entries`;
+              logs.append(summary);
+              workout.entries.forEach(entry => {
+                const log = document.createElement('div'); log.className = 'workout-log';
+                const text = document.createElement('span'); text.textContent = entryDetails(entry);
+                const remove = document.createElement('button'); remove.className = 'delete-btn'; remove.type = 'button'; remove.textContent = 'Delete'; remove.setAttribute('aria-label', `Delete ${workout.exerciseName} workout from ${dateLabel(workout.date)}`);
+                remove.addEventListener('click', () => deleteWorkout(entry.id));
+                log.append(text, remove); logs.append(log);
+              });
+              info.append(logs);
+            } else {
+              const remove = document.createElement('button'); remove.className = 'delete-btn'; remove.type = 'button'; remove.textContent = 'Delete'; remove.setAttribute('aria-label', `Delete ${workout.exerciseName} workout from ${dateLabel(workout.date)}`);
+              remove.addEventListener('click', () => deleteWorkout(workout.entries[0].id));
+              aside.append(remove);
+            }
+            row.append(icon, info, aside); list.append(row);
           });
         }
         renderStats();
@@ -261,6 +310,7 @@
 
       $('todayLabel').textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
       $('dateInput').value = localDateString(); renderSelect(); render();
+      $('todayBtn').addEventListener('click', () => { $('dateInput').value = localDateString(); $('dateInput').focus(); });
       $('exerciseSelect').addEventListener('change', updateFields);
       $('filterForm').addEventListener('submit', event => {
         event.preventDefault();

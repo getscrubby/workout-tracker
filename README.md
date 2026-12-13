@@ -6,9 +6,9 @@ A small, mobile-friendly workout tracker that runs as a static website. It inclu
 
 Open `index.html` in a browser. No installation, build step, or account is required.
 
-- Log strength workouts with sets, reps, and optional weight.
+- Log strength workouts with sets, reps, and optional weight. Matching exercises logged on the same date are grouped together, with combined rep totals and per-entry controls.
 - Log cardio with duration and optional distance.
-- Pick a date when logging a workout, filter workout history by a chosen date or date range, and export the shown records as a CSV file that opens in Excel.
+- Pick a date when logging a workout, use **TODAY** to select today's local date, filter workout history by a chosen date or date range, and export the shown records as a CSV file that opens in Excel.
 - Add custom exercises, add notes, and remove entries from workout history.
 - View your session count and cardio minutes for the current week.
 
